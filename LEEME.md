@@ -8,7 +8,8 @@ El fondo cambia según dónde la abras. Con doble clic en tu compu usa OpenFreeM
 
 - **campings.js** es la lista de campings, como una planilla escrita en texto. Es el único que vas a tocar por ahora.
 - **index.html** es la página: arma el mapa, la lista y las fichas leyendo `campings.js`.
-- **mapa.js** tiene el dibujo de la provincia y los puntos sin revisar de OpenStreetMap. No hace falta abrirlo.
+- **lugares.js** tiene los campings sin revisar, las estaciones de servicio y los lugares con wifi, traídos de OpenStreetMap. Lo genera un programa, `herramientas/importar.py`: no lo edites a mano, porque se reemplaza entero.
+- **mapa.js** tiene el dibujo simple de la provincia. No hace falta abrirlo.
 
 ## Cómo agregar un camping
 
