@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Campings bonaerenses</title>
+<meta name="claude:search" content="Mapa interactivo de campings de la provincia de Buenos Aires, Argentina. Se toca una carpa y se ven precio, servicios, teléfono y fuente de diez campings revisados, más unos 250 puntos sin revisar de OpenStreetMap. Mapa con los colores de OpenStreetMap y panel de fichas, parecido a WikiCamps o iOverlander.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Noto+Sans:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#10211c);--ink:light-dark(#14302a,#e9f3ea);--soft:light-dark(#4b635c,#a9c0b5);--line:light-dark(#d9e3da,#29433a);
+--sol:light-dark(#d63c17,#ff7d57);--sobre:light-dark(#fff,#2a0d04)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
+#panel{overflow-y:auto;height:100%}
+#mapa{height:100%;background:#aad3df;font:inherit}
+header{padding:22px 20px 14px}
+h1{font-size:32px;line-height:1.05;font-weight:800;margin:0 0 8px;letter-spacing:-.01em}
+h2{font-size:27px;line-height:1.1;font-weight:800;margin:0}
+h3{font-size:16px;font-weight:800;margin:0;padding:18px 20px 6px}
+p{margin:0}.soft{color:var(--soft);font-size:15px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+a{color:var(--sol);font-weight:600}
+:focus-visible{outline:3px solid var(--sol);outline-offset:-3px}
+.fila{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:9px 20px;border-top:1px solid var(--line);align-items:center}
+.fila:hover{background:light-dark(#eff6e4,#1b332a)}
+.fila b{display:block;font-weight:600;line-height:1.25}.fila span span{color:var(--soft);font-size:14px}
+.fila em{font-style:normal;font-weight:600;white-space:nowrap}.fila em.no{color:var(--soft);font-weight:400;font-size:14px}
+label{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px;cursor:pointer}
+input{width:20px;height:20px;accent-color:var(--sol);flex:none}
+.volver{padding:0 20px;min-height:48px;font-weight:600;color:var(--sol)}
+figure{margin:0;position:relative}figure svg,figure img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover}
+figcaption{font-size:13px;color:var(--soft);padding:6px 20px 0}
+.ficha{padding:14px 20px 28px;display:grid;gap:18px}
+.precio strong{display:block;font-size:34px;line-height:1.1;font-weight:800}.precio strong.no{font-size:22px}
+ul{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--line)}
+li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+li b{font-weight:800}li b.no{color:var(--sol)}li b.nose{font-weight:400;color:var(--soft)}
+.links{display:grid;gap:8px}
+footer{padding:20px;font-size:13px;color:var(--soft);border-top:1px solid var(--line)}
+.carpa{background:none;border:0}.carpa svg{display:block;width:38px;height:34px;overflow:visible}
+.carpa path{fill:var(--sol);stroke:var(--sobre);stroke-width:2;stroke-linejoin:round}.carpa path+path{fill:var(--sobre);stroke:none}
+.carpa.on{z-index:9999!important}.carpa.on svg{transform:scale(1.4);transform-origin:50% 100%}
+.pueblo{font:500 13px "Noto Sans",sans-serif;color:#222;white-space:nowrap;pointer-events:none!important;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 3px #fff}
+.pueblo::before{content:"";display:inline-block;width:5px;height:5px;border:1px solid #222;border-radius:50%;background:#fff;margin-right:4px;vertical-align:2px}
+.leaflet-container .leaflet-control-attribution{background:var(--bg);color:var(--ink);font-size:13px;padding:2px 8px}
+.leaflet-control-attribution a{color:inherit}
+.leaflet-bar a{background:var(--bg)!important;color:var(--ink)!important;border-color:var(--line)!important;width:44px!important;height:44px!important;line-height:44px!important}
+.leaflet-tooltip{background:var(--ink);color:var(--bg);border:0;font-size:14px;font-weight:600}.leaflet-tooltip::before{display:none}
+@media(max-width:640px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:46% minmax(0,1fr)}#mapa{order:-1}header{padding-top:16px}h1{font-size:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main id="panel">
+  <div id="lista">
+    <header>
+      <h1>Campings bonaerenses</h1>
+      <p class="soft">Tocá una carpa del mapa o un nombre de la lista. El precio es por noche, para 2 personas con 1 carpa.</p>
+      <label><input type="checkbox" id="verotros" checked><span id="cuantos">Mostrar también los puntos sin revisar</span></label>
+    </header>
+    <div id="grupos"></div>
+    <footer><span id="aviso">El fondo es un dibujo simple con los colores de OpenStreetMap, sin calles. </span>Ubicaciones: © <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>, licencia ODbL. Precios y servicios: página indicada en cada ficha, vistos el 22/12/2026. Dibujo simple: Natural Earth.</footer>
+  </div>
+  <div id="detalle" hidden></div>
+</main>
+<div id="mapa" aria-label="Mapa de la provincia de Buenos Aires"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="mapa.js"></script>
+<script src="campings.js"></script>
+<script>
+{
+// 1. Ayudas chicas
+const $ = id => document.getElementById(id);
+const seguro = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const pesos = n => '$' + String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+const ZONAS = { costa: 'Costa', sierra: 'Sierras', laguna: 'Lagunas', rio: 'Río y Delta' };
+const SERVICIOS = { agua: 'Agua potable', banos: 'Baños', ducha: 'Ducha caliente', fuego: 'Fogón o parrilla', luz: 'Electricidad', mascotas: 'Mascotas', motorhome: 'Motorhome o casilla' };
+
+// 2. El dibujo que ocupa el lugar de la foto mientras no haya una
+const FONDOS = {
+  costa: '<path fill="#2f93b5" d="M0 92h400v50H0z"/><path fill="#7fd0de" d="M0 128q50-12 100 0t100 0 100 0 100 0v30H0z"/><path fill="#f1d58c" d="M0 150q90-22 190-6t210-12v68H0z"/><path fill="#d9b663" d="M210 200q90-46 190-40v40z"/>',
+  sierra: '<path fill="#8fa9b8" d="M0 120 60 70l40 24 60-62 58 56 44-30 70 52 68-34v90H0z"/><path fill="#5f8471" d="M0 140q70-40 140-14t130-10 130 8v76H0z"/><path fill="#7fae5a" d="M0 162q110-26 220-6t180-8v52H0z"/>',
+  laguna: '<path fill="#6d9a5b" d="M0 96q60-14 120-4t140-4 140 4v20H0z"/><path fill="#4fa7c2" d="M0 106h400v48H0z"/><path fill="#9bd7e2" d="M40 122h90v3H40zm150 14h120v3H190zm110-22h60v3h-60z"/><path fill="#86b45a" d="M0 152q120-18 240-4t160-6v58H0z"/><path stroke="#4c6e33" stroke-width="3" d="M24 160v-40m9 42v-50m9 48v-34m320 34v-46m10 44v-34"/>',
+  rio: '<path fill="#3f7a4d" d="M0 60q30-26 60-6t64-10 70 10 70-12 66 12 70-8v70H0z"/><path fill="#b98d5a" d="M0 108h400v50H0z"/><path fill="#d3ad7c" d="M30 124h100v3H30zm160 14h130v3H190z"/><path fill="#6ea653" d="M0 152q100-14 200-2t200-6v56H0z"/>'
+};
+const dibujo = zona => `<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="200" fill="#ffd9a0"/><rect width="400" height="60" fill="#ffc48a"/><circle cx="318" cy="52" r="22" fill="#fff3d0"/>${FONDOS[zona] || FONDOS.sierra}<path fill="#14302a" opacity=".25" d="M92 186h170l-30 8H110z"/><path fill="#e2502b" d="M170 104 98 186h100z"/><path fill="#b63a19" d="M170 104l28 82h52z"/><path fill="#3a1408" d="M160 128l-26 58h40z"/></svg>`;
+
+// 3. El mapa dibujado: mar de fondo, provincias, ríos, rutas y pueblos, con los colores de OpenStreetMap
+const dado = p => p.map(a => a.map(([x, y]) => [y, x]));
+const linea = l => l.map(([x, y]) => [y, x]);
+const mapa = L.map('mapa', { minZoom: 5, maxZoom: 12, zoomSnap: .25, zoomControl: false, preferCanvas: true, maxBounds: [[-45, -70], [-30, -50]] });
+L.control.zoom({ position: 'topright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(mapa);
+mapa.attributionControl.setPrefix('').addAttribution('© <a href="https://www.openstreetmap.org/copyright">colaboradores de OpenStreetMap</a>');
+const fijo = { interactive: false }, dibujado = L.layerGroup().addTo(mapa);
+const provincia = L.polygon(MAPA.ba.map(dado), { ...fijo, fillColor: '#f2efe9', fillOpacity: 1, color: '#a07fa0', weight: 2 });
+mapa.fitBounds(provincia.getBounds(), { padding: [6, 6] });
+[
+  L.polygon(MAPA.otras.map(dado), { ...fijo, fillColor: '#f2efe9', fillOpacity: 1, color: '#c3aac3', weight: 1 }),
+  provincia,
+  L.polyline(MAPA.rios.map(linea), { ...fijo, color: '#aad3df', weight: 2.5 }),
+  L.polyline(MAPA.rutas.map(linea), { ...fijo, color: '#e0b483', weight: 3 }),
+  L.polyline(MAPA.rutas.map(linea), { ...fijo, color: '#fcd6a4', weight: 1.8 }),
+  L.polyline(MAPA.autopistas.map(linea), { ...fijo, color: '#dc2a67', weight: 4 }),
+  L.polyline(MAPA.autopistas.map(linea), { ...fijo, color: '#e892a2', weight: 2.6 })
+].forEach(c => c.addTo(dibujado));
+
+const pueblos = L.layerGroup().addTo(dibujado);
+const verPueblos = () => {
+  const z = mapa.getZoom(), minimo = z < 6.5 ? 250000 : z < 7.5 ? 75000 : z < 8.5 ? 30000 : 0;
+  pueblos.clearLayers();
+  MAPA.pueblos.filter(p => p[3] >= minimo).forEach(([n, la, lo]) => L.marker([la, lo], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'pueblo', html: seguro(n), iconSize: null, iconAnchor: [3, 10] }), zIndexOffset: -1000 }).addTo(pueblos));
+};
+mapa.on('zoomend', verPueblos); verPueblos();
+
+// 4. El mapa real de OpenStreetMap, con calles. Si carga, reemplaza al dibujo; si no, queda el dibujo.
+const usarReal = () => { dibujado.remove(); mapa.setMaxZoom(18); $('aviso').remove(); };
+const traer = src => new Promise((bien, mal) => document.head.append(Object.assign(document.createElement('script'), { src, onload: bien, onerror: mal })));
+if (location.protocol === 'file:') {
+  // Abierta con doble clic: el servidor de OpenStreetMap no atiende archivos sueltos. OpenFreeMap sí, y usa los mismos datos.
+  const cdn = 'https://cdn.jsdelivr.net/npm/';
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: cdn + 'maplibre-gl@4.7.1/dist/maplibre-gl.css' }));
+  traer(cdn + 'maplibre-gl@4.7.1/dist/maplibre-gl.js').then(() => traer(cdn + '@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js')).then(() => {
+    const real = L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/bright' }).addTo(mapa);
+    real.getMaplibreMap().once('load', usarReal);
+  }).catch(() => {});
+} else if (!/claude/.test(location.hostname)) {
+  // Publicada en un sitio web: el mapa clásico de OpenStreetMap.
+  mapa.options.zoomSnap = 1; mapa.setZoom(Math.floor(mapa.getZoom()), { animate: false });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'strict-origin-when-cross-origin' }).once('tileload', usarReal).addTo(mapa);
+}
+
+// 5. Los puntos sin revisar de OpenStreetMap
+const otros = L.layerGroup(OTROS.map(([nombre, la, lo, osm]) => L.circleMarker([la, lo], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#14302a', fillOpacity: .8 }).bindTooltip(seguro(nombre)).on('click', () => abrirOtro(nombre, osm)))).addTo(mapa);
+$('cuantos').textContent = `Mostrar también ${OTROS.length} puntos sin revisar`;
+$('verotros').onchange = e => e.target.checked ? otros.addTo(mapa) : otros.remove();
+
+
+// 6. Una carpa por cada camping de campings.js
+const marcas = CAMPINGS.map((c, i) => L.marker([c.lat, c.lon], { title: c.nombre, alt: c.nombre, icon: L.divIcon({ className: 'carpa', iconSize: [38, 34], iconAnchor: [19, 32], html: '<svg viewBox="0 0 38 34"><path d="M19 3 36 32H2z"/><path d="M19 15l8 16H11z"/></svg>' }) }).addTo(mapa).on('click', () => abrir(i)));
+
+// 7. La lista, agrupada por zona
+$('grupos').innerHTML = Object.entries(ZONAS).map(([z, titulo]) => {
+  const filas = CAMPINGS.map((c, i) => [c, i]).filter(([c]) => c.zona === z);
+  return filas.length ? `<h3>${titulo}</h3>` + filas.map(([c, i]) => `<button class="fila" data-i="${i}"><span><b>${seguro(c.nombre)}</b><span>${seguro(c.lugar)}</span></span>${c.precio == null ? '<em class="no">Sin precio</em>' : `<em>${pesos(c.precio)}</em>`}</button>`).join('') : '';
+}).join('');
+$('grupos').onclick = e => { const b = e.target.closest('[data-i]'); if (b) abrir(+b.dataset.i, true); };
+
+// 8. La ficha
+const mostrar = html => {
+  $('detalle').innerHTML = '<button class="volver" id="volver">‹ Volver a la lista</button>' + html;
+  $('lista').hidden = true; $('detalle').hidden = false; $('panel').scrollTop = 0;
+  $('volver').onclick = cerrar; $('volver').focus({ preventScroll: true });
+};
+const elegir = i => marcas.forEach((m, j) => m.getElement().classList.toggle('on', i === j));
+const enlaceOsm = osm => osm ? `<a href="https://www.openstreetmap.org/${seguro(osm)}">Ver la ubicación exacta en OpenStreetMap</a>` : '';
+function cerrar() { $('detalle').hidden = true; $('lista').hidden = false; elegir(-1); }
+function abrir(i, mover) {
+  const c = CAMPINGS[i], s = c.servicios || {};
+  elegir(i);
+  if (mover) mapa.setView([c.lat, c.lon], Math.max(mapa.getZoom(), 8));
+  mostrar(`<figure>${c.foto ? `<img src="${seguro(c.foto)}" alt="${seguro(c.nombre)}">` : dibujo(c.zona)}${c.foto ? '' : '<figcaption>Dibujo ilustrativo. Todavía no hay foto de este camping.</figcaption>'}</figure>
+  <div class="ficha"><div><h2>${seguro(c.nombre)}</h2><p class="soft">${seguro(c.lugar)}</p></div>
+  <div class="precio">${c.precio == null ? '<strong class="no">Precio sin confirmar</strong>' : `<strong>${pesos(c.precio)}</strong>`}<p class="soft">${seguro(c.detallePrecio || '')}</p></div>
+  <ul>${Object.entries(SERVICIOS).map(([k, t]) => `<li><span>${t}</span>${s[k] === true ? '<b>Sí</b>' : s[k] === false ? '<b class="no">No</b>' : '<b class="nose">Sin confirmar</b>'}</li>`).join('')}</ul>
+  ${c.nota ? `<p>${seguro(c.nota)}</p>` : ''}
+  <div class="links">${c.telefono ? `<span>Teléfono: <a href="tel:${seguro(c.telefono.replace(/[^+\d]/g, ''))}">${seguro(c.telefono)}</a></span>` : ''}${c.fuente ? `<a href="${seguro(c.fuente)}">De dónde salieron estos datos</a>` : ''}${enlaceOsm(c.osm)}</div></div>`);
+}
+function abrirOtro(nombre, osm) {
+  elegir(-1);
+  mostrar(`<div class="ficha"><div><h2>${seguro(nombre)}</h2><p class="soft">Punto sin revisar</p></div><p>Alguien lo marcó como camping en OpenStreetMap. Todavía no confirmamos si está abierto, si recibe a cualquiera o cuánto cuesta. Algunos son de clubes o sindicatos.</p><div class="links">${enlaceOsm(osm)}</div></div>`);
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('detalle').hidden) cerrar(); });
+}
+</script>
+</body>
+</html>
